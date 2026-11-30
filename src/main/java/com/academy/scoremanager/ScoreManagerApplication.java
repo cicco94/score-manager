@@ -1,4 +1,4 @@
-package com.academy.score_manager;
+package com.academy.scoremanager;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

@@ -1,4 +1,4 @@
-package com.academy.score_manager;
+package com.academy.scoremanager;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
