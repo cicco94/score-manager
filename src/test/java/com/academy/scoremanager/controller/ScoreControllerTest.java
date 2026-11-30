@@ -11,8 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -58,7 +57,7 @@ class ScoreControllerTest {
                 .thenReturn(scores);
 
         // When & Then
-        mockMvc.perform(get("/")
+        mockMvc.perform(get("/scores")
                         .param("gameId", gameId.toString())
                         .param("username", username)
                         .accept(MediaType.APPLICATION_JSON))
@@ -84,7 +83,7 @@ class ScoreControllerTest {
 
     @Test
     void shouldReturnBadRequestWhenGameIdIsMissing() throws Exception {
-        mockMvc.perform(get("/")
+        mockMvc.perform(get("/scores")
                         .param("username", "player4")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
@@ -92,7 +91,7 @@ class ScoreControllerTest {
 
     @Test
     void shouldReturnBadRequestWhenUsernameIsMissing() throws Exception {
-        mockMvc.perform(get("/")
+        mockMvc.perform(get("/scores")
                         .param("gameId", "1")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
@@ -100,10 +99,34 @@ class ScoreControllerTest {
 
     @Test
     void shouldReturnBadRequestWhenGameIdIsNotANumber() throws Exception {
-        mockMvc.perform(get("/")
+        mockMvc.perform(get("/scores")
                         .param("gameId", "invalid")
                         .param("username", "player4")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldAllowRequestsFromDifferentCallers() throws Exception {
+        mockMvc.perform(get("/scores")
+                        .with(request -> {
+                            request.setRemoteAddr("127.0.0.1");
+                            return request;
+                        })
+                        .param("gameId", "1")
+                        .param("username", "player1"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/scores")
+                        .with(request -> {
+                            request.setRemoteAddr("127.0.0.2");
+                            return request;
+                        })
+                        .param("gameId", "1")
+                        .param("username", "player2"))
+                .andExpect(status().isOk());
+
+        verify(scoreService, times(2))
+                .findScores(anyLong(), anyString());
     }
 }
