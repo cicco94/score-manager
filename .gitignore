@@ -35,3 +35,7 @@ build/
 ## MkDocs
 .venv
 site
+
+## props
+application-local.yaml
+
