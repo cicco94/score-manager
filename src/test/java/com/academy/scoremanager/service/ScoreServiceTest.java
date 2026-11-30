@@ -1,97 +1,194 @@
 package com.academy.scoremanager.service;
 
+import com.academy.scoremanager.dao.ScoreDao;
 import com.academy.scoremanager.dto.Score;
+import com.academy.scoremanager.mapper.ScoreMapper;
+import com.academy.scoremanager.repository.ScoreRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class ScoreServiceTest {
 
-    private final ScoreService scoreService = new ScoreService();
+    @Mock
+    private ScoreRepository scoreRepository;
+
+    @Mock
+    private ScoreMapper scoreMapper;
+
+    @InjectMocks
+    private ScoreService scoreService;
 
     @Test
-    void shouldReturnScoresForGame() {
-        // Given
+    void shouldReturnTop10Scores() {
         Long gameId = 1L;
-        String username = "player4";
+        String username = "player5";
 
-        // When
-        List<Score> scores = scoreService.findScores(gameId, username);
+        List<ScoreDao> top10 = createScores(10);
+        List<Score> expected = List.of();
 
-        // Then
-        assertNotNull(scores);
-        assertEquals(4, scores.size());
+        when(scoreRepository.findTop10ByGameIdOrderByScoreDesc(gameId))
+                .thenReturn(top10);
 
-        assertEquals(gameId, scores.get(0).gameId());
-        assertEquals(gameId, scores.get(1).gameId());
-        assertEquals(gameId, scores.get(2).gameId());
-        assertEquals(gameId, scores.get(3).gameId());
+        when(scoreMapper.toDto(top10))
+                .thenReturn(expected);
+
+        List<Score> result = scoreService.findScores(gameId, username);
+
+        assertEquals(expected, result);
+
+        verify(scoreRepository)
+                .findTop10ByGameIdOrderByScoreDesc(gameId);
+
+        verify(scoreRepository, never())
+                .findTopByGameIdAndUsernameOrderByScoreDesc(anyLong(), anyString());
+
+        verify(scoreMapper).toDto(top10);
     }
 
     @Test
-    void shouldReturnExpectedPlayersAndScores() {
-        // Given
+    void shouldAddUserScoreWhenUserIsNotInTop10() {
         Long gameId = 1L;
-        String username = "player4";
+        String username = "player11";
 
-        // When
-        List<Score> scores = scoreService.findScores(gameId, username);
+        List<ScoreDao> top10 = new ArrayList<>(createScores(10));
 
-        // Then
-        assertEquals("player1", scores.get(0).username());
-        assertEquals(100L, scores.get(0).score());
-
-        assertEquals("player2", scores.get(1).username());
-        assertEquals(90L, scores.get(1).score());
-
-        assertEquals("player3", scores.get(2).username());
-        assertEquals(80L, scores.get(2).score());
-
-        assertEquals(username, scores.get(3).username());
-        assertEquals(69L, scores.get(3).score());
-    }
-
-    @Test
-    void shouldUseProvidedUsernameForLastScore() {
-        // Given
-        Long gameId = 42L;
-        String username = "cicco94";
-
-        // When
-        List<Score> scores = scoreService.findScores(gameId, username);
-
-        // Then
-        Score lastScore = scores.get(3);
-
-        assertEquals(gameId, lastScore.gameId());
-        assertEquals(username, lastScore.username());
-        assertEquals(69L, lastScore.score());
-    }
-
-    @Test
-    void shouldReturnScoresInExpectedOrder() {
-        // Given
-        Long gameId = 1L;
-        String username = "player4";
-
-        // When
-        List<Score> scores = scoreService.findScores(gameId, username);
-
-        // Then
-        assertEquals(
-                List.of("player1", "player2", "player3", username),
-                scores.stream()
-                        .map(Score::username)
-                        .toList()
+        ScoreDao userScore = createScore(
+                username,
+                50L
         );
 
-        assertEquals(
-                List.of(100L, 90L, 80L, 69L),
-                scores.stream()
-                        .map(Score::score)
-                        .toList()
-        );
+        when(scoreRepository.findTop10ByGameIdOrderByScoreDesc(gameId))
+                .thenReturn(top10);
+
+        when(scoreRepository.findTopByGameIdAndUsernameOrderByScoreDesc(
+                gameId,
+                username
+        )).thenReturn(Optional.of(userScore));
+
+        List<Score> expected = List.of();
+
+        when(scoreMapper.toDto(top10))
+                .thenReturn(expected);
+
+        List<Score> result = scoreService.findScores(gameId, username);
+
+        assertEquals(expected, result);
+
+        assertEquals(11, top10.size());
+        assertEquals(username, top10.get(10).getUsername());
+        assertEquals(50L, top10.get(10).getScore());
+
+        verify(scoreRepository)
+                .findTop10ByGameIdOrderByScoreDesc(gameId);
+
+        verify(scoreRepository)
+                .findTopByGameIdAndUsernameOrderByScoreDesc(
+                        gameId,
+                        username
+                );
+
+        verify(scoreMapper).toDto(top10);
+    }
+
+    @Test
+    void shouldNotAddUserScoreWhenUserIsAlreadyInTop10() {
+        Long gameId = 1L;
+        String username = "player5";
+
+        List<ScoreDao> top10 = new ArrayList<>(createScores(10));
+
+        when(scoreRepository.findTop10ByGameIdOrderByScoreDesc(gameId))
+                .thenReturn(top10);
+
+        List<Score> expected = List.of();
+
+        when(scoreMapper.toDto(top10))
+                .thenReturn(expected);
+
+        List<Score> result = scoreService.findScores(gameId, username);
+
+        assertEquals(expected, result);
+        assertEquals(10, top10.size());
+
+        verify(scoreRepository)
+                .findTop10ByGameIdOrderByScoreDesc(gameId);
+
+        verify(scoreRepository, never())
+                .findTopByGameIdAndUsernameOrderByScoreDesc(
+                        anyLong(),
+                        anyString()
+                );
+
+        verify(scoreMapper).toDto(top10);
+    }
+
+    @Test
+    void shouldReturnTop10WhenUserHasNoScore() {
+        Long gameId = 1L;
+        String username = "unknown";
+
+        List<ScoreDao> top10 = new ArrayList<>(createScores(10));
+
+        when(scoreRepository.findTop10ByGameIdOrderByScoreDesc(gameId))
+                .thenReturn(top10);
+
+        when(scoreRepository.findTopByGameIdAndUsernameOrderByScoreDesc(
+                gameId,
+                username
+        )).thenReturn(Optional.empty());
+
+        List<Score> expected = List.of();
+
+        when(scoreMapper.toDto(top10))
+                .thenReturn(expected);
+
+        List<Score> result = scoreService.findScores(gameId, username);
+
+        assertEquals(expected, result);
+        assertEquals(10, top10.size());
+
+        verify(scoreRepository)
+                .findTop10ByGameIdOrderByScoreDesc(gameId);
+
+        verify(scoreRepository)
+                .findTopByGameIdAndUsernameOrderByScoreDesc(
+                        gameId,
+                        username
+                );
+
+        verify(scoreMapper).toDto(top10);
+    }
+
+    private List<ScoreDao> createScores(int count) {
+        List<ScoreDao> scores = new ArrayList<>();
+
+        for (int i = 1; i <= count; i++) {
+            scores.add(createScore(
+                    "player" + i,
+                    1000L - (i * 10L)
+            ));
+        }
+
+        return scores;
+    }
+
+    private ScoreDao createScore(String username, Long score) {
+        return ScoreDao.builder()
+                .id("id" + username + score)
+                .gameId(1L)
+                .username(username)
+                .score(score)
+                .build();
     }
 }
