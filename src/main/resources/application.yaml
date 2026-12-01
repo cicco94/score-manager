@@ -1,3 +1,14 @@
 spring:
   application:
     name: score-manager
+  mongodb:
+    uri: mongodb+srv://<USERNAME>:<PWD>@<CLUSTER_URL>/<DB_NAME>
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true

@@ -1,6 +1,9 @@
 site_name: Score Manager
-site_description: Score Manager API documentation
+site_description: Score Manager - REST API for game leaderboards backed by MongoDB
 site_author: cicco94
+repo_url: https://github.com/cicco94/score-manager
+repo_name: cicco94/score-manager
+edit_uri: edit/main/docs/
 
 theme:
   name: material
@@ -8,9 +11,19 @@ theme:
     - navigation.tabs
     - navigation.sections
     - navigation.top
+    - navigation.footer
     - search.suggest
     - search.highlight
     - content.code.copy
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
 
 plugins:
   - search
@@ -19,16 +32,33 @@ nav:
   - Home: index.md
   - Getting Started: getting-started.md
   - Architecture: architecture.md
+  - Configuration: configuration.md
   - API:
+      - Overview: api/index.md
       - Scores: api/scores.md
+      - Rate limiting: api/rate-limiting.md
+      - Errors: api/errors.md
   - Development:
       - Setup: development/setup.md
       - Testing: development/testing.md
+      - Continuous Integration: development/ci.md
+      - Documentation: development/documentation.md
   - Deployment: deployment.md
 
 markdown_extensions:
   - admonition
-  - pymdownx.details
-  - pymdownx.superfences
+  - attr_list
   - tables
-
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

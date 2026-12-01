@@ -14,6 +14,13 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * AOP aspect that enforces {@link RateLimit} on controller methods.
+ *
+ * <p>Keeps, in memory, the timestamp of the last accepted request for every
+ * {@code method + caller} pair. State is local to the JVM: it is lost on restart and
+ * not shared between replicas.</p>
+ */
 @Aspect
 @Component
 public class RateLimitAspect {

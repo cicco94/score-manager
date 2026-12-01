@@ -11,8 +11,8 @@
 	<groupId>com.academy</groupId>
 	<artifactId>score-manager</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>score-manager</name>
+	<description>REST API serving game leaderboards backed by MongoDB</description>
 	<url/>
 	<licenses>
 		<license/>
