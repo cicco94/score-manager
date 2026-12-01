@@ -7,7 +7,7 @@ import org.mapstruct.Mapper;
 import java.util.List;
 
 /**
- * MapStruct mapper converting MongoDB documents into API DTOs.
+ * MapStruct mapper converting between MongoDB documents and API DTOs.
  */
 @Mapper(componentModel = "spring")
 public interface ScoreMapper {
@@ -15,4 +15,6 @@ public interface ScoreMapper {
     Score toDto(final ScoreDao score);
 
     List<Score> toDto(final List<ScoreDao> scores);
+
+    ScoreDao toDao(final Score score);
 }

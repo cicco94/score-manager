@@ -30,9 +30,9 @@ docker tag score-manager d8rcicco94/score-manager:latest
 docker push d8rcicco94/score-manager:latest
 ```
 
-!!! warning "Secrets"
-    Add a `.dockerignore` excluding `src/main/resources/application-local.yaml` (and `target/`,
-    `.venv/`, `site/`) so that local credentials never end up inside the image.
+!!! info "Secrets"
+    `.dockerignore` excludes `src/main/resources/application-local.yaml` (plus `target/`, `.venv/`,
+    `site/`, `docs/`, `.git/`), so local credentials never end up inside the image.
 
 ## Docker Compose example
 

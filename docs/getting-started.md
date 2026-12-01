@@ -72,7 +72,18 @@ The API listens on <http://localhost:8080>.
 
 ## 4. Load some data
 
-Scores are read from the `scores` collection. Insert a few documents with `mongosh`:
+Submit a few scores through the API (each call returns the id of the new document):
+
+```bash
+curl -X POST http://localhost:8080/scores -H "Content-Type: application/json" \
+  -d '{"gameId": 1, "username": "player1", "score": 100}'
+curl -X POST http://localhost:8080/scores -H "Content-Type: application/json" \
+  -d '{"gameId": 1, "username": "player2", "score": 90}'
+curl -X POST http://localhost:8080/scores -H "Content-Type: application/json" \
+  -d '{"gameId": 1, "username": "cicco94", "score": 42}'
+```
+
+Or insert them directly into the `scores` collection with `mongosh`:
 
 ```javascript
 use score-manager

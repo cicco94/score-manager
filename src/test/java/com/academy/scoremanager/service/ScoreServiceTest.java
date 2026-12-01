@@ -6,6 +6,7 @@ import com.academy.scoremanager.mapper.ScoreMapper;
 import com.academy.scoremanager.repository.ScoreRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -190,5 +192,42 @@ class ScoreServiceTest {
                 .username(username)
                 .score(score)
                 .build();
+    }
+
+    @Test
+    void shouldSaveScoreAndReturnGeneratedId() {
+        Score input = Score.builder()
+                .gameId(1L)
+                .username("cicco94")
+                .score(100L)
+                .build();
+
+        ScoreDao toSave = ScoreDao.builder()
+                .gameId(1L)
+                .username("cicco94")
+                .score(100L)
+                .build();
+
+        ScoreDao saved = ScoreDao.builder()
+                .id("generated-id")
+                .gameId(1L)
+                .username("cicco94")
+                .score(100L)
+                .build();
+
+        when(scoreMapper.toDao(any(Score.class))).thenReturn(toSave);
+        when(scoreRepository.save(toSave)).thenReturn(saved);
+
+        String result = scoreService.save(input);
+
+        assertEquals("generated-id", result);
+
+        ArgumentCaptor<Score> captor = ArgumentCaptor.forClass(Score.class);
+        verify(scoreMapper).toDao(captor.capture());
+        Score mapped = captor.getValue();
+        assertNotSame(input, mapped);
+        assertEquals(input, mapped);
+
+        verify(scoreRepository).save(toSave);
     }
 }

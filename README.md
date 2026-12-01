@@ -6,15 +6,16 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-Data-green)
 [![Docker](https://img.shields.io/badge/Docker-d8rcicco94%2Fscore--manager-blue)](https://hub.docker.com/r/d8rcicco94/score-manager)
 
-REST API that serves **game leaderboards** stored in MongoDB.
+REST API that **stores game scores** and serves **leaderboards**, backed by MongoDB.
 
-Given a game and a player, `GET /scores` returns the **top 10 scores** of the game and, if the
+Clients submit scores with `POST /scores`. Given a game and a player, `GET /scores` returns the **top 10 scores** of the game and, if the
 player is not among them, appends the player's **personal best** as an 11th entry, so a client can
 show the leaderboard and "where am I" with a single call.
 
 ## Features
 
 - Leaderboard endpoint: `GET /scores?gameId={id}&username={name}`
+- Score submission: `POST /scores` with `{ gameId, username, score }`, returns the new document id
 - MongoDB persistence with Spring Data derived queries
 - OpenAPI 3 spec and Swagger UI (springdoc)
 - Per-caller **rate limiting** via a custom `@RateLimit` annotation and Spring AOP
@@ -24,7 +25,7 @@ show the leaderboard and "where am I" with a single call.
 
 ## Tech stack
 
-Java 27 · Spring Boot 4.2 (Web MVC, Data MongoDB, AOP) · springdoc-openapi 3 · MapStruct · Lombok ·
+Java 27 · Spring Boot 4.2 (Web MVC, Data MongoDB, Validation, AOP) · springdoc-openapi 3 · MapStruct · Lombok ·
 JUnit 5 · Mockito · Testcontainers · Maven Wrapper · Docker · MkDocs Material
 
 ## Quick start
@@ -55,6 +56,12 @@ Alternatively put the connection string in `src/main/resources/application-local
 ### Try it
 
 ```bash
+# submit a score (returns the id of the new document)
+curl -X POST "http://localhost:8080/scores" \
+  -H "Content-Type: application/json" \
+  -d '{"gameId": 1, "username": "cicco94", "score": 42}'
+
+# read the leaderboard
 curl "http://localhost:8080/scores?gameId=1&username=cicco94"
 ```
 
@@ -71,12 +78,15 @@ curl "http://localhost:8080/scores?gameId=1&username=cicco94"
 | Method | Path | Description | Rate limit |
 |---|---|---|---|
 | `GET` | `/scores?gameId={id}&username={name}` | Top 10 scores of a game + the player's best if outside the top 10 | 1 req / 10 s per caller |
+| `POST` | `/scores` | Store a new score `{ gameId, username, score }` | none |
 
-| Status | Meaning |
-|---|---|
-| `200` | JSON array of `{ gameId, username, score }` (0 to 11 elements) |
-| `400` | Missing parameter or non-numeric `gameId` |
-| `429` | Rate limit exceeded |
+**`GET /scores`**: `200` JSON array of `{ gameId, username, score }` (0 to 11 elements) ·
+`400` missing parameter or non-numeric `gameId` · `429` rate limit exceeded.
+
+**`POST /scores`**: `200` with the id of the new document as plain text · `400` malformed body,
+missing `gameId`/`score` or blank `username`. Every call inserts a new score; existing ones are never overwritten.
+
+Full reference: [docs/api/scores.md](docs/api/scores.md).
 
 ## Documentation
 
@@ -112,7 +122,9 @@ See [docs/configuration.md](docs/configuration.md) for all options.
 ./mvnw test
 ```
 
-`ScoreRepositoryTest` uses Testcontainers and needs a running Docker daemon.
+The suite covers the service, controller (both endpoints and validation), mapper, rate limiter and
+Swagger configuration with unit tests, plus `ScoreRepositoryTest`, which uses Testcontainers and
+needs a running Docker daemon. See [docs/development/testing.md](docs/development/testing.md).
 CI runs the same command on every push and pull request.
 
 ## Project structure
@@ -122,12 +134,12 @@ src/main/java/com/academy/scoremanager/
 ├── annotation/   @RateLimit
 ├── aspect/       RateLimitAspect (AOP rate limiter)
 ├── config/       OpenApiConfig (Swagger metadata)
-├── controller/   ScoreController (GET /scores)
+├── controller/   ScoreController (GET/POST /scores)
 ├── dao/          ScoreDao (MongoDB document, "scores" collection)
 ├── dto/          Score (API model)
 ├── mapper/       ScoreMapper (MapStruct)
 ├── repository/   ScoreRepository (Spring Data MongoDB)
-└── service/      ScoreService (leaderboard logic)
+└── service/      ScoreService (leaderboard logic, score storage)
 ```
 
 More details in [docs/architecture.md](docs/architecture.md).

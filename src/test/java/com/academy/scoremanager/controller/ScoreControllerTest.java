@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ScoreController.class)
@@ -128,5 +129,84 @@ class ScoreControllerTest {
 
         verify(scoreService, times(2))
                 .findScores(anyLong(), anyString());
+    }
+
+    @Test
+    void shouldSaveScoreAndReturnId() throws Exception {
+        Score expected = Score.builder()
+                .gameId(1L)
+                .username("cicco94")
+                .score(100L)
+                .build();
+
+        when(scoreService.save(expected)).thenReturn("generated-id");
+
+        mockMvc.perform(post("/scores")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"gameId": 1, "username": "cicco94", "score": 100}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().string("generated-id"));
+
+        verify(scoreService).save(expected);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingWithoutGameId() throws Exception {
+        assertSaveRejected("""
+                {"username": "cicco94", "score": 100}
+                """);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingWithoutUsername() throws Exception {
+        assertSaveRejected("""
+                {"gameId": 1, "score": 100}
+                """);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingWithBlankUsername() throws Exception {
+        assertSaveRejected("""
+                {"gameId": 1, "username": "   ", "score": 100}
+                """);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingWithoutScore() throws Exception {
+        assertSaveRejected("""
+                {"gameId": 1, "username": "cicco94"}
+                """);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingWithNonNumericScore() throws Exception {
+        assertSaveRejected("""
+                {"gameId": 1, "username": "cicco94", "score": "abc"}
+                """);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingMalformedJson() throws Exception {
+        assertSaveRejected("{\"gameId\": 1,");
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSavingWithoutBody() throws Exception {
+        mockMvc.perform(post("/scores")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(scoreService);
+    }
+
+    private void assertSaveRejected(final String body) throws Exception {
+        mockMvc.perform(post("/scores")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(scoreService);
     }
 }

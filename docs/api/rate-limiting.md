@@ -2,6 +2,8 @@
 
 Score Manager protects its endpoints with a lightweight, in-memory rate limiter built on Spring AOP.
 
+Currently only `GET /scores` is rate limited (1 request / 10 s per caller); `POST /scores` is not.
+
 ## Usage
 
 Annotate a controller method with `@RateLimit` and set the window length in seconds:
