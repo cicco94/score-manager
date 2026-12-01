@@ -6,6 +6,9 @@ import org.mapstruct.Mapper;
 
 import java.util.List;
 
+/**
+ * MapStruct mapper converting MongoDB documents into API DTOs.
+ */
 @Mapper(componentModel = "spring")
 public interface ScoreMapper {
 
