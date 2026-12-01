@@ -140,3 +140,4 @@ docker push d8rcicco94/score-manager:latest
 ```
 
 See [docs/deployment.md](docs/deployment.md) for Docker Compose and a production checklist.
+
