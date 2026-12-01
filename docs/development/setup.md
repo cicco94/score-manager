@@ -42,7 +42,7 @@ score-manager/
     │   │   ├── annotation/   # @RateLimit
     │   │   ├── aspect/       # RateLimitAspect
     │   │   ├── config/       # OpenApiConfig
-    │   │   ├── controller/   # ScoreController
+    │   │   ├── controller/   # ScoreController (GET/POST /scores)
     │   │   ├── dao/          # ScoreDao (Mongo document)
     │   │   ├── dto/          # Score (API model)
     │   │   ├── mapper/       # ScoreMapper (MapStruct)
@@ -59,6 +59,7 @@ score-manager/
 1. Add the method to a controller and document it with `@Operation`, `@Parameter` and
    `@ApiResponses` so it shows up correctly in Swagger UI.
 2. Add `@RateLimit(seconds = N)` if it must be throttled.
-3. Annotate new DTOs with `@Schema` (description and example on every field).
+3. Annotate new DTOs with `@Schema` (description and example on every field) and with Bean
+   Validation constraints (`@NotNull`, `@NotBlank`, ...); use `@Valid` on `@RequestBody` parameters.
 4. Write a `@WebMvcTest` for the controller and a unit test for the service.
 5. Document the endpoint in `docs/api/` and add it to `nav` in `mkdocs.yml`.

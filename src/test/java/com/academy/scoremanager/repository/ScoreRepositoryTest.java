@@ -100,4 +100,29 @@ class ScoreRepositoryTest {
                 .score(score)
                 .build();
     }
+
+    @Test
+    void shouldGenerateIdWhenSavingNewScore() {
+        ScoreDao saved = scoreRepository.save(ScoreDao.builder()
+                .gameId(1L)
+                .username("player1")
+                .score(100L)
+                .build());
+
+        assertThat(saved.getId()).isNotBlank();
+        assertThat(scoreRepository.findById(saved.getId()))
+                .get()
+                .extracting(ScoreDao::getUsername, ScoreDao::getScore)
+                .containsExactly("player1", 100L);
+    }
+
+    @Test
+    void shouldKeepPreviousScoresWhenSavingAgainForSamePlayer() {
+        scoreRepository.save(ScoreDao.builder().gameId(1L).username("player1").score(100L).build());
+        scoreRepository.save(ScoreDao.builder().gameId(1L).username("player1").score(300L).build());
+
+        assertThat(scoreRepository.findTop10ByGameIdOrderByScoreDesc(1L))
+                .extracting(ScoreDao::getScore)
+                .containsExactly(300L, 100L);
+    }
 }

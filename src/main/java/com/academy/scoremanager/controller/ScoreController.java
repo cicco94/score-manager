@@ -12,22 +12,20 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * REST entry point for leaderboard queries.
+ * REST entry point for leaderboard queries and score submission.
  */
 @RestController
 @RequestMapping("/scores")
 @RequiredArgsConstructor
-@Tag(name = "Scores", description = "Leaderboard queries")
+@Tag(name = "Scores", description = "Leaderboard queries and score submission")
 public class ScoreController {
     private final ScoreService scoreService;
 
@@ -97,5 +95,53 @@ public class ScoreController {
             @Parameter(description = "Player whose best score must be included in the result", example = "cicco94", required = true)
             @RequestParam final String username) {
         return scoreService.findScores(gameId, username);
+    }
+
+    /**
+     * Stores a new score.
+     *
+     * <p>Every call creates a new document: existing scores of the same player are never
+     * updated or replaced, so a player can have several scores for the same game.</p>
+     *
+     * @param score game, player and points to store
+     * @return the identifier of the stored MongoDB document
+     */
+    @PostMapping
+    @Operation(
+            summary = "Submit a score",
+            description = """
+                    Stores a new score for a player in a game and returns the **id** of the created document.
+
+                    Every call creates a **new** entry: previous scores of the same player are kept, and the
+                    leaderboard (`GET /scores`) always uses each document independently.
+
+                    Not rate limited.
+                    """,
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Score to store. `gameId` and `score` are required, `username` must not be blank.",
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = Score.class),
+                            examples = @ExampleObject(
+                                    name = "New score",
+                                    value = """
+                                            {"gameId": 1, "username": "cicco94", "score": 100}
+                                            """))))
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Score stored; the body is the id of the new document",
+                    content = @Content(
+                            mediaType = MediaType.TEXT_PLAIN_VALUE,
+                            schema = @Schema(type = "string", example = "674c1f2a9b3e4d5f6a7b8c9d"))),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid body: missing or malformed JSON, a required field is null, "
+                            + "`username` is blank, or `gameId`/`score` is not a number",
+                    content = @Content)
+    })
+    public String save(@RequestBody @Valid final Score score) {
+        return scoreService.save(score);
     }
 }

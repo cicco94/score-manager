@@ -1,6 +1,7 @@
 # Score Manager
 
-**Score Manager** is a small Spring Boot REST API that serves **game leaderboards** stored in MongoDB.
+**Score Manager** is a small Spring Boot REST API that **stores game scores** and serves
+**leaderboards**, backed by MongoDB.
 
 Given a game and a player, it returns the **top 10 scores** of that game and, if the player is
 not among them, appends the player's **personal best** as an extra entry. This lets a client show
@@ -11,6 +12,7 @@ both the leaderboard and "where am I" with a single call.
 | Feature | Details |
 |---|---|
 | Leaderboard endpoint | `GET /scores?gameId={id}&username={name}` |
+| Score submission | `POST /scores` with `{ gameId, username, score }`, returns the new id |
 | Storage | MongoDB (`scores` collection) via Spring Data MongoDB |
 | API docs | OpenAPI 3 spec + Swagger UI via springdoc |
 | Protection | Per-caller rate limiting with a custom `@RateLimit` annotation (AOP) |
@@ -20,7 +22,7 @@ both the leaderboard and "where am I" with a single call.
 ## Tech stack
 
 - Java 27
-- Spring Boot 4.2 (Web MVC, Data MongoDB, AOP)
+- Spring Boot 4.2 (Web MVC, Data MongoDB, Validation, AOP)
 - springdoc-openapi 3 (Swagger UI)
 - MapStruct and Lombok
 - JUnit 5, Mockito, Testcontainers

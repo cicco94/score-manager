@@ -33,7 +33,9 @@ public class OpenApiConfig {
                         .title("Score Manager API")
                         .version(version)
                         .description("""
-                                REST API that serves game leaderboards backed by MongoDB.
+                                REST API that stores game scores and serves leaderboards, backed by MongoDB.
+
+                                Clients submit scores with `POST /scores` and read leaderboards with `GET /scores`.
 
                                 Given a game and a player, the API returns the **top 10 scores** for that game.
                                 If the player is not in the top 10, their personal best is appended as an
@@ -51,7 +53,7 @@ public class OpenApiConfig {
                         .url("https://github.com/cicco94/score-manager/tree/main/docs"))
                 .addTagsItem(new Tag()
                         .name("Scores")
-                        .description("Leaderboard queries"));
+                        .description("Leaderboard queries and score submission"));
     }
 
     /**

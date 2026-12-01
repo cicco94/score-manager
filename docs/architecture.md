@@ -5,6 +5,7 @@ Score Manager follows a classic layered Spring Boot architecture.
 ```mermaid
 flowchart LR
     C[Client] -->|GET /scores| RL[RateLimitAspect]
+    C -->|POST /scores| CT
     RL --> CT[ScoreController]
     CT --> S[ScoreService]
     S --> R[ScoreRepository]
@@ -20,17 +21,19 @@ All code lives under `com.academy.scoremanager`.
 | Package | Class | Responsibility |
 |---|---|---|
 | (root) | `ScoreManagerApplication` | Spring Boot entry point |
-| `controller` | `ScoreController` | Exposes `GET /scores`, validates query parameters |
-| `service` | `ScoreService` | Builds the leaderboard (top 10 + requesting player) |
+| `controller` | `ScoreController` | Exposes `GET /scores` and `POST /scores` |
+| `service` | `ScoreService` | Builds the leaderboard (top 10 + requesting player) and stores new scores |
 | `repository` | `ScoreRepository` | Spring Data MongoDB derived queries |
 | `dao` | `ScoreDao` | MongoDB document mapped to the `scores` collection |
 | `dto` | `Score` | Public JSON representation returned by the API |
-| `mapper` | `ScoreMapper` | MapStruct mapper `ScoreDao` → `Score` |
+| `mapper` | `ScoreMapper` | MapStruct mapper `ScoreDao` ↔ `Score` |
 | `annotation` | `RateLimit` | Marks endpoints that must be rate limited |
 | `aspect` | `RateLimitAspect` | AOP advice that enforces `@RateLimit` |
 | `config` | `OpenApiConfig` | OpenAPI / Swagger metadata |
 
 ## Request flow
+
+### Reading the leaderboard
 
 ```mermaid
 sequenceDiagram
@@ -57,6 +60,30 @@ sequenceDiagram
         Controller-->>Client: 200 OK (JSON array)
     end
 ```
+
+### Submitting a score
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Controller as ScoreController
+    participant Service as ScoreService
+    participant Mapper as ScoreMapper
+    participant Repo as ScoreRepository
+    participant Mongo as MongoDB
+
+    Client->>Controller: POST /scores {gameId, username, score}
+    Controller->>Service: save(score)
+    Service->>Mapper: toDao(score)
+    Service->>Repo: save(scoreDao)
+    Repo->>Mongo: insert into scores
+    Mongo-->>Repo: generated _id
+    Service-->>Controller: id
+    Controller-->>Client: 200 OK (id as text)
+```
+
+`ScoreService.save(score)` copies `gameId`, `username` and `score` into a new document, so every
+call inserts a new entry; existing scores are never updated.
 
 ## Leaderboard logic
 

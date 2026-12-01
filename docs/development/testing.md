@@ -17,9 +17,12 @@ Run a single class or method:
 
 | Class | Type | What it covers | Needs Docker |
 |---|---|---|---|
-| `ScoreServiceTest` | Unit (Mockito) | Top 10 logic, appending the player's best score, player without score | no |
-| `ScoreControllerTest` | Web slice (`@WebMvcTest`) | JSON response, `400` on missing/invalid parameters, rate limit keyed per caller IP | no |
-| `ScoreRepositoryTest` | Integration (`@SpringBootTest` + Testcontainers) | Derived Mongo queries against a real `mongo:8.3.17` container | **yes** |
+| `ScoreServiceTest` | Unit (Mockito) | Top 10 logic, appending the player's best score, player without score, `save` copies the fields and returns the generated id | no |
+| `ScoreControllerTest` | Web slice (`@WebMvcTest`) | `GET`: JSON response, `400` on missing/invalid parameters. `POST`: `200` with the id, `400` on missing/blank/non-numeric fields, malformed or missing body | no |
+| `ScoreMapperTest` | Unit | `ScoreDao` ↔ `Score` mapping (id never exposed), lists, `null` input | no |
+| `RateLimitAspectTest` | Unit (Mockito) | First call allowed, second rejected with `429`, limits per IP / principal / method, window expiry | no |
+| `OpenApiConfigTest` | Unit | Swagger server URL forced to `https` except on localhost, API metadata | no |
+| `ScoreRepositoryTest` | Integration (`@SpringBootTest` + Testcontainers) | Derived Mongo queries and `save` (id generation, scores never overwritten) against a real `mongo:8.3.17` container | **yes** |
 | `ScoreManagerApplicationTests` | Smoke | Spring context loads | no |
 
 !!! info "Testcontainers"
@@ -29,7 +32,10 @@ Run a single class or method:
 
 ## Rate limiting in tests
 
-The rate limiter keeps state for the lifetime of the Spring context. Tests that call the same
+The aspect itself is tested in isolation by `RateLimitAspectTest`, which binds a
+`MockHttpServletRequest` to `RequestContextHolder` and mocks the `ProceedingJoinPoint`.
+
+When the limiter is active in a Spring context, it keeps state for the lifetime of the Spring context. Tests that call the same
 endpoint several times should use different caller addresses, as
 `shouldAllowRequestsFromDifferentCallers` does:
 

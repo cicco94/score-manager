@@ -13,7 +13,7 @@ Errors are produced by Spring Boot's default error handling and returned as JSON
 
 | Status | When |
 |---|---|
-| `400 Bad Request` | A required query parameter is missing, or has the wrong type (e.g. `gameId=abc`) |
+| `400 Bad Request` | `GET`: a required query parameter is missing or has the wrong type (e.g. `gameId=abc`). `POST`: body missing or malformed, or it fails validation (`@NotNull` / `@NotBlank` on `Score`) |
 | `404 Not Found` | Unknown path |
 | `429 Too Many Requests` | The [rate limit](rate-limiting.md) for the endpoint was exceeded |
 | `500 Internal Server Error` | Unexpected failure, e.g. MongoDB unreachable |

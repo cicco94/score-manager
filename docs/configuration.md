@@ -34,10 +34,9 @@ Activate it with:
 java -jar target/score-manager-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-!!! warning "Keep secrets out of the image"
-    The Dockerfile copies the whole `src` folder, so an `application-local.yaml` present on the
-    build machine ends up inside the JAR. Prefer passing `SPRING_MONGODB_URI` at runtime and
-    add a `.dockerignore` that excludes `src/main/resources/application-local.yaml`.
+!!! info "Kept out of the Docker image"
+    `.dockerignore` excludes `application-local.yaml`, so it never ends up inside the JAR built by
+    the Dockerfile. In containers pass `SPRING_MONGODB_URI` at runtime instead.
 
 ## Behind a reverse proxy
 
