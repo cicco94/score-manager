@@ -102,3 +102,5 @@ curl "http://localhost:8080/scores?gameId=1&username=cicco94"
     `429 Too Many Requests`. See [Rate limiting](api/rate-limiting.md).
 
 Or explore it interactively in Swagger UI: <http://localhost:8080/swagger-ui/index.html>.
+On non-local hosts Swagger UI always calls the API over HTTPS
+(see [Configuration](configuration.md#swagger-uses-https-outside-localhost)).

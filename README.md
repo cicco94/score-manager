@@ -82,7 +82,7 @@ curl "http://localhost:8080/scores?gameId=1&username=cicco94"
 
 | What | Where |
 |---|---|
-| Swagger UI | http://localhost:8080/swagger-ui/index.html |
+| Swagger UI | http://localhost:8080/swagger-ui/index.html (on non-local hosts it always calls the API over HTTPS) |
 | OpenAPI spec | http://localhost:8080/v3/api-docs (`.yaml` for YAML) |
 | Project docs (MkDocs) | `mkdocs serve` → http://127.0.0.1:8000 |
 
@@ -135,9 +135,25 @@ More details in [docs/architecture.md](docs/architecture.md).
 ## Docker
 
 ```bash
-docker build -t d8rcicco94/score-manager:latest -f dockerfile .
+docker build \
+  -t d8rcicco94/score-manager:latest \
+  -f dockerfile .
+
 docker push d8rcicco94/score-manager:latest
+
+docker run \
+  --name score-manager \
+  -p 8080:8080 \
+  d8rcicco94/score-manager:latest
 ```
 
 See [docs/deployment.md](docs/deployment.md) for Docker Compose and a production checklist.
 
+## GCP
+
+```bash
+gcloud run deploy score-manager \
+--image=docker.io/d8rcicco94/score-manager:latest \
+--region=europe-west1 \
+--no-cpu-throttling
+```

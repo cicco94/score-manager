@@ -2,7 +2,10 @@ spring:
   application:
     name: score-manager
   mongodb:
-    uri: mongodb+srv://<USERNAME>:<PWD>@<CLUSTER_URL>/<DB_NAME>
+    uri: mongodb+srv://<USERNAME>:<PWD>@<CLUSTER_URL>/<DB_NAME>?maxIdleTimeMS=60000
+
+server:
+  forward-headers-strategy: framework
 
 springdoc:
   api-docs:
