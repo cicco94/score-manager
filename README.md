@@ -12,6 +12,61 @@ Clients submit scores with `POST /scores`. Given a game and a player, `GET /scor
 player is not among them, appends the player's **personal best** as an 11th entry, so a client can
 show the leaderboard and "where am I" with a single call.
 
+## Part of NextNStream
+
+![NextNStream data flow: frontend → cloud backend → database](docs/images/nextnstream-flow.png)
+
+Score Manager is the **Stream** half of NextNStream: the cloud backend, built by hand with Java and
+Spring Boot and deployed on Google Cloud Run. It receives data from the frontend, validates it, applies
+rate limiting, records logs and metrics, and writes every score to the database.
+
+The **Next** half, the frontend built with Generative AI, lives in
+[NextNStream](https://github.com/cicco94/NextNStream).
+
+## Live demo and links
+
+| What | Link | Notes |
+|---|---|---|
+| **NextNStream frontend** (live) | [nextnstream-frontend-791045478622.europe-west1.run.app](https://nextnstream-frontend-791045478622.europe-west1.run.app) | Home of NextNStream |
+| Score Manager page | [nextnstream-frontend-791045478622.europe-west1.run.app/score-manager](https://nextnstream-frontend-791045478622.europe-west1.run.app/score-manager) | The product, inside the layout |
+| **Score Manager API** (live) | [score-manager-791045478622.europe-west1.run.app](https://score-manager-791045478622.europe-west1.run.app) | Base URL of the REST API |
+| Swagger UI | […/swagger-ui.html](https://score-manager-791045478622.europe-west1.run.app/swagger-ui.html) | Try `GET /scores` and `POST /scores` from the browser |
+| OpenAPI spec (JSON) | […/v3/api-docs](https://score-manager-791045478622.europe-west1.run.app/v3/api-docs) | Machine-readable API description |
+| Frontend source code | [github.com/cicco94/NextNStream](https://github.com/cicco94/NextNStream) | Angular 22 micro-frontends, made with Generative AI |
+| Backend source code | [github.com/cicco94/score-manager](https://github.com/cicco94/score-manager) | This repository |
+| Docker images | [d8rcicco94/nextnstream-frontend](https://hub.docker.com/r/d8rcicco94/nextnstream-frontend) · [d8rcicco94/score-manager](https://hub.docker.com/r/d8rcicco94/score-manager) | Frontend · backend |
+
+### Who calls this API
+
+The [NextNStream frontend](https://nextnstream-frontend-791045478622.europe-west1.run.app) ([source](https://github.com/cicco94/NextNStream)) calls this API
+**directly from the browser**:
+
+```
+browser
+  │  1. opens the site
+  ▼
+https://nextnstream-frontend-791045478622.europe-west1.run.app
+  │     frontend on Cloud Run (nginx + Angular)
+  │  2. the page calls the API directly from the browser
+  ▼
+https://score-manager-791045478622.europe-west1.run.app/scores
+  │     backend on Cloud Run (Spring Boot)
+  │  3. reads / writes
+  ▼
+database
+```
+
+| Frontend page | API call |
+|---|---|
+| Score Manager → **Leaderboard** | `GET /scores?gameId={id}&username={name}` |
+| Score Manager → **Submit a score** | `POST /scores` with `{ "gameId", "username", "score" }` |
+
+Because the frontend runs on a different domain, the browser checks **CORS**: the API answers only to the
+origins listed in `score-manager.cors.allowed-origins` (`application.yaml`), currently
+`http://localhost:4200`, `http://localhost:4201` and `https://nextnstream-frontend-791045478622.europe-west1.run.app`.
+When the frontend gets a new address, add it there (or with the `SCORE_MANAGER_CORS_ALLOWED_ORIGINS`
+environment variable on Cloud Run), see [docs/configuration.md](docs/configuration.md#cors).
+
 ## Features
 
 - Leaderboard endpoint: `GET /scores?gameId={id}&username={name}`
@@ -147,16 +202,9 @@ More details in [docs/architecture.md](docs/architecture.md).
 ## Docker
 
 ```bash
-docker build \
-  -t d8rcicco94/score-manager:latest \
-  -f dockerfile .
-
+docker build --no-cache -t d8rcicco94/score-manager:latest -f dockerfile .
 docker push d8rcicco94/score-manager:latest
-
-docker run \
-  --name score-manager \
-  -p 8080:8080 \
-  d8rcicco94/score-manager:latest
+docker run --name score-manager -p 8080:8080 d8rcicco94/score-manager:latest
 ```
 
 See [docs/deployment.md](docs/deployment.md) for Docker Compose and a production checklist.

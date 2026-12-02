@@ -2,7 +2,7 @@ spring:
   application:
     name: score-manager
   mongodb:
-    uri: mongodb+srv://<USERNAME>:<PWD>@<CLUSTER_URL>/<DB_NAME>?maxIdleTimeMS=60000
+    uri: mongodb+srv://score-manager:mH5MZP97lxpxVy55@cluster0.venhr88.mongodb.net/score-manager?maxIdleTimeMS=60000
 
 server:
   forward-headers-strategy: framework
@@ -15,3 +15,9 @@ springdoc:
     operations-sorter: method
     tags-sorter: alpha
     display-request-duration: true
+
+score-manager:
+  cors:
+    # Browser frontends allowed to call the API (comma-separated, patterns like https://*.example.com allowed).
+    # On Cloud Run, override with the SCORE_MANAGER_CORS_ALLOWED_ORIGINS environment variable.
+    allowed-origins: http://localhost:4200,http://localhost:4201,https://nextnstream-frontend-791045478622.europe-west1.run.app
