@@ -13,7 +13,7 @@ Spring profiles, environment variables or command-line arguments.
 | `springdoc.api-docs.path` | `SPRINGDOC_API_DOCS_PATH` | `/v3/api-docs` | OpenAPI JSON path |
 | `springdoc.swagger-ui.path` | `SPRINGDOC_SWAGGER_UI_PATH` | `/swagger-ui.html` | Swagger UI path (redirects to `/swagger-ui/index.html`) |
 | `score-manager.api.version` | `SCORE_MANAGER_API_VERSION` | `0.0.1-SNAPSHOT` | Version shown in the OpenAPI document |
-| `score-manager.cors.allowed-origins` | `SCORE_MANAGER_CORS_ALLOWED_ORIGINS` | `http://localhost:4200,http://localhost:4201,https://nextnstream-frontend-791045478622.europe-west1.run.app` | Browser frontends allowed to call the API (see [CORS](#cors)) |
+| `score-manager.cors.allowed-origins` | `SCORE_MANAGER_CORS_ALLOWED_ORIGINS` | `http://localhost:4200,http://localhost:4201,https://nextnstream-frontend-791045478622.europe-west1.run.app,https://nextnstream.web.app,https://nextnstream.firebaseapp.com` | Browser frontends allowed to call the API (see [CORS](#cors)) |
 
 ## Profiles
 

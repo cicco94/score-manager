@@ -27,26 +27,29 @@ The **Next** half, the frontend built with Generative AI, lives in
 
 | What | Link | Notes |
 |---|---|---|
-| **NextNStream frontend** (live) | [nextnstream-frontend-791045478622.europe-west1.run.app](https://nextnstream-frontend-791045478622.europe-west1.run.app) | Home of NextNStream |
-| Score Manager page | [nextnstream-frontend-791045478622.europe-west1.run.app/score-manager](https://nextnstream-frontend-791045478622.europe-west1.run.app/score-manager) | The product, inside the layout |
-| **Score Manager API** (live) | [score-manager-791045478622.europe-west1.run.app](https://score-manager-791045478622.europe-west1.run.app) | Base URL of the REST API |
+| **NextNStream** (live) | [nextnstream.web.app](https://nextnstream.web.app) | Home of NextNStream, served through Firebase Hosting |
+| Score Manager page | [nextnstream.web.app/score-manager](https://nextnstream.web.app/score-manager) | The product, inside the layout |
+| Frontend on Cloud Run (direct) | [nextnstream-frontend-…run.app](https://nextnstream-frontend-791045478622.europe-west1.run.app) | Same site, original Cloud Run address |
+| **Score Manager API** (live) | [score-manager-…run.app](https://score-manager-791045478622.europe-west1.run.app) | Base URL of the REST API |
 | Swagger UI | […/swagger-ui.html](https://score-manager-791045478622.europe-west1.run.app/swagger-ui.html) | Try `GET /scores` and `POST /scores` from the browser |
 | OpenAPI spec (JSON) | […/v3/api-docs](https://score-manager-791045478622.europe-west1.run.app/v3/api-docs) | Machine-readable API description |
 | Frontend source code | [github.com/cicco94/NextNStream](https://github.com/cicco94/NextNStream) | Angular 22 micro-frontends, made with Generative AI |
 | Backend source code | [github.com/cicco94/score-manager](https://github.com/cicco94/score-manager) | This repository |
-| Docker images | [d8rcicco94/nextnstream-frontend](https://hub.docker.com/r/d8rcicco94/nextnstream-frontend) · [d8rcicco94/score-manager](https://hub.docker.com/r/d8rcicco94/score-manager) | Frontend · backend |
+| Docker images | [d8rcicco94/nextnstream-frontend](https://hub.docker.com/r/d8rcicco94/nextnstream-frontend) · [d8rcicco94/score-manager](https://hub.docker.com/r/d8rcicco94/score-manager) | Public copies; Cloud Run deploys from Google Artifact Registry |
 
 ### Who calls this API
 
-The [NextNStream frontend](https://nextnstream-frontend-791045478622.europe-west1.run.app) ([source](https://github.com/cicco94/NextNStream)) calls this API
-**directly from the browser**:
+The [NextNStream frontend](https://nextnstream.web.app) ([source](https://github.com/cicco94/NextNStream)) calls this API
+**directly from the browser**. The frontend is served at `https://nextnstream.web.app` by **Firebase Hosting**, which gives it
+a free short address and HTTPS and forwards every request to the frontend's Cloud Run service:
 
 ```
 browser
-  │  1. opens the site
+  │  1. opens https://nextnstream.web.app
   ▼
-https://nextnstream-frontend-791045478622.europe-west1.run.app
-  │     frontend on Cloud Run (nginx + Angular)
+Firebase Hosting          free address + HTTPS, forwards every request to Cloud Run
+  ▼
+Cloud Run: nextnstream-frontend   (nginx + Angular shell + score-manager micro-frontend)
   │  2. the page calls the API directly from the browser
   ▼
 https://score-manager-791045478622.europe-west1.run.app/scores
@@ -63,9 +66,34 @@ database
 
 Because the frontend runs on a different domain, the browser checks **CORS**: the API answers only to the
 origins listed in `score-manager.cors.allowed-origins` (`application.yaml`), currently
-`http://localhost:4200`, `http://localhost:4201` and `https://nextnstream-frontend-791045478622.europe-west1.run.app`.
-When the frontend gets a new address, add it there (or with the `SCORE_MANAGER_CORS_ALLOWED_ORIGINS`
+`http://localhost:4200`, `http://localhost:4201`, `https://nextnstream-frontend-791045478622.europe-west1.run.app`,
+`https://nextnstream.web.app` and `https://nextnstream.firebaseapp.com`.
+`nextnstream.web.app` and `nextnstream.firebaseapp.com` were added for Firebase Hosting: for the browser they are
+different sites from the `run.app` address. When the frontend gets a new address, add it there (or with the `SCORE_MANAGER_CORS_ALLOWED_ORIGINS`
 environment variable on Cloud Run), see [docs/configuration.md](docs/configuration.md#cors).
+
+## Deploy from your PC with one command: `deploy.ps1`
+
+```powershell
+.\deploy.ps1
+```
+
+The script always uses **the code in this folder** (committed or not, no `git push` needed) and:
+
+1. prints the CORS origins it is about to publish, and warns if `application.yaml` contains a real
+   MongoDB connection string (it would end up in the public Docker Hub image)
+2. builds the image and tags it twice: `europe-west1-docker.pkg.dev/score-manager-516407/nextnstream/score-manager:latest`
+   (Google **Artifact Registry**, created automatically the first time) and `d8rcicco94/score-manager:latest` (Docker Hub)
+3. pushes it to both registries
+4. deploys the **Artifact Registry** image on Cloud Run (environment variables and secrets already on the service
+   are kept) and checks that the new revision runs exactly the image just pushed. Cloud Run does not deploy from
+   Docker Hub directly: it reads Docker Hub through Google's mirror (`mirror.gcr.io`), which may not have a freshly
+   pushed image yet (*Image ... not found*)
+5. checks CORS on the live API for every `https://` origin in `score-manager.cors.allowed-origins`
+
+Requirements, once: Docker Desktop running and `docker login` (Docker Hub); the Google Cloud CLI installed
+(`winget install --id Google.CloudSDK -e`, then reopen the terminal) and `gcloud init` with the project
+`score-manager-516407`. The script stops immediately if `docker`, `gcloud` or `curl.exe` is missing.
 
 ## Features
 
@@ -215,5 +243,6 @@ See [docs/deployment.md](docs/deployment.md) for Docker Compose and a production
 gcloud run deploy score-manager \
 --image=docker.io/d8rcicco94/score-manager:latest \
 --region=europe-west1 \
---no-cpu-throttling
+--no-cpu-throttling \
+--allow-unauthenticated
 ```
