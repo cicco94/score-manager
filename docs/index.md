@@ -7,6 +7,23 @@ Given a game and a player, it returns the **top 10 scores** of that game and, if
 not among them, appends the player's **personal best** as an extra entry. This lets a client show
 both the leaderboard and "where am I" with a single call.
 
+## Live demo and links
+
+| What | Link | Notes |
+|---|---|---|
+| **NextNStream frontend** (live) | [nextnstream-frontend-791045478622.europe-west1.run.app](https://nextnstream-frontend-791045478622.europe-west1.run.app) | Home of NextNStream |
+| Score Manager page | [nextnstream-frontend-791045478622.europe-west1.run.app/score-manager](https://nextnstream-frontend-791045478622.europe-west1.run.app/score-manager) | The product, inside the layout |
+| **Score Manager API** (live) | [score-manager-791045478622.europe-west1.run.app](https://score-manager-791045478622.europe-west1.run.app) | Base URL of the REST API |
+| Swagger UI | […/swagger-ui.html](https://score-manager-791045478622.europe-west1.run.app/swagger-ui.html) | Try `GET /scores` and `POST /scores` from the browser |
+| OpenAPI spec (JSON) | […/v3/api-docs](https://score-manager-791045478622.europe-west1.run.app/v3/api-docs) | Machine-readable API description |
+| Frontend source code | [github.com/cicco94/NextNStream](https://github.com/cicco94/NextNStream) | Angular 22 micro-frontends, made with Generative AI |
+| Backend source code | [github.com/cicco94/score-manager](https://github.com/cicco94/score-manager) | This repository |
+| Docker images | [d8rcicco94/nextnstream-frontend](https://hub.docker.com/r/d8rcicco94/nextnstream-frontend) · [d8rcicco94/score-manager](https://hub.docker.com/r/d8rcicco94/score-manager) | Frontend · backend |
+
+This API is called directly from the browser by the [NextNStream frontend](https://nextnstream-frontend-791045478622.europe-west1.run.app): the leaderboard page uses
+`GET /scores`, the submit form uses `POST /scores`. The frontend's address is allowed in the CORS
+configuration, see [Configuration](configuration.md#cors).
+
 ## Highlights
 
 | Feature | Details |
