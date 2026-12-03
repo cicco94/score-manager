@@ -38,7 +38,7 @@ public class ScoreController {
      * @return up to 11 scores, ordered by score descending (the optional 11th entry is the player's best)
      */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @RateLimit(seconds = 10)
+    @RateLimit(seconds = 1)
     @Operation(
             summary = "Get the leaderboard of a game",
             description = """
@@ -48,7 +48,7 @@ public class ScoreController {
                     their **personal best** is appended as an 11th entry. If the player has no score,
                     only the top 10 are returned. Username matching is case-sensitive.
 
-                    Rate limited: **1 request every 10 seconds per caller** (authenticated principal
+                    Rate limited: **1 request per second per caller** (authenticated principal
                     name, otherwise client IP address).
                     """)
     @ApiResponses({
@@ -86,7 +86,7 @@ public class ScoreController {
                     content = @Content),
             @ApiResponse(
                     responseCode = "429",
-                    description = "Too many requests: the caller already called this endpoint in the last 10 seconds",
+                    description = "Too many requests: the caller already called this endpoint in the last second",
                     content = @Content)
     })
     public List<Score> getScores(
@@ -107,6 +107,7 @@ public class ScoreController {
      * @return the identifier of the stored MongoDB document
      */
     @PostMapping
+    @RateLimit(seconds = 1)
     @Operation(
             summary = "Submit a score",
             description = """
@@ -115,7 +116,7 @@ public class ScoreController {
                     Every call creates a **new** entry: previous scores of the same player are kept, and the
                     leaderboard (`GET /scores`) always uses each document independently.
 
-                    Not rate limited.
+                    Rate limited: **1 request per second per caller**.
                     """,
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "Score to store. `gameId` and `score` are required, `username` must not be blank.",

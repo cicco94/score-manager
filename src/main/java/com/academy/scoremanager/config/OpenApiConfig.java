@@ -42,7 +42,7 @@ public class OpenApiConfig {
                                 extra (11th) entry so the client can always show "where am I".
 
                                 **Rate limiting:** every endpoint annotated with `@RateLimit` accepts one
-                                request per caller per time window (10 seconds for `GET /scores`).
+                                request per caller per time window (1 second for `GET /scores`, `POST /scores` and `GET /status`).
                                 Extra requests receive `429 Too Many Requests`.
                                 """)
                         .contact(new Contact()

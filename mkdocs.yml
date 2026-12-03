@@ -36,6 +36,7 @@ nav:
   - API:
       - Overview: api/index.md
       - Scores: api/scores.md
+      - Status (warm-up): api/status.md
       - Rate limiting: api/rate-limiting.md
       - Errors: api/errors.md
   - Development:

@@ -2,7 +2,7 @@
 
 Score Manager protects its endpoints with a lightweight, in-memory rate limiter built on Spring AOP.
 
-Currently only `GET /scores` is rate limited (1 request / 10 s per caller); `POST /scores` is not.
+`GET /scores`, `POST /scores` and `GET /status` are rate limited: 1 request per second per caller.
 
 ## Usage
 
@@ -10,7 +10,7 @@ Annotate a controller method with `@RateLimit` and set the window length in seco
 
 ```java
 @GetMapping
-@RateLimit(seconds = 10)
+@RateLimit(seconds = 1)
 public List<Score> getScores(@RequestParam Long gameId, @RequestParam String username) { ... }
 ```
 

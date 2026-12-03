@@ -11,8 +11,9 @@
 
 | Method | Path | Description | Rate limit |
 |---|---|---|---|
-| `GET` | [`/scores`](scores.md#get-the-leaderboard-of-a-game) | Leaderboard of a game (top 10 + requesting player) | 1 request / 10 s |
-| `POST` | [`/scores`](scores.md#submit-a-score) | Store a new score, returns its id | none |
+| `GET` | [`/scores`](scores.md#get-the-leaderboard-of-a-game) | Leaderboard of a game (top 10 + requesting player) | 1 request / s |
+| `POST` | [`/scores`](scores.md#submit-a-score) | Store a new score, returns its id | 1 request / s |
+| `GET` | [`/status`](status.md) | Wakes up the database (called by the frontend), returns `true`/`false` | 1 request / s |
 
 ## Interactive documentation
 
