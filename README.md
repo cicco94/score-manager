@@ -99,6 +99,8 @@ Requirements, once: Docker Desktop running and `docker login` (Docker Hub); the 
 
 - Leaderboard endpoint: `GET /scores?gameId={id}&username={name}`
 - Score submission: `POST /scores` with `{ gameId, username, score }`, returns the new document id
+- Database warm-up: `GET /status`, called by the frontend so the first real request isn't slow
+- **CORS** for the browser frontends (NextNStream on Firebase Hosting and Cloud Run)
 - MongoDB persistence with Spring Data derived queries
 - OpenAPI 3 spec and Swagger UI (springdoc)
 - Per-caller **rate limiting** via a custom `@RateLimit` annotation and Spring AOP
@@ -160,14 +162,18 @@ curl "http://localhost:8080/scores?gameId=1&username=cicco94"
 
 | Method | Path | Description | Rate limit |
 |---|---|---|---|
-| `GET` | `/scores?gameId={id}&username={name}` | Top 10 scores of a game + the player's best if outside the top 10 | 1 req / 10 s per caller |
-| `POST` | `/scores` | Store a new score `{ gameId, username, score }` | none |
+| `GET` | `/scores?gameId={id}&username={name}` | Top 10 scores of a game + the player's best if outside the top 10 | 1 req / s per caller |
+| `POST` | `/scores` | Store a new score `{ gameId, username, score }` | 1 req / s per caller |
+| `GET` | `/status` | Wakes up the database: `true`/`false` (at least one score stored) | 1 req / s per caller |
 
 **`GET /scores`**: `200` JSON array of `{ gameId, username, score }` (0 to 11 elements) ·
 `400` missing parameter or non-numeric `gameId` · `429` rate limit exceeded.
 
 **`POST /scores`**: `200` with the id of the new document as plain text · `400` malformed body,
-missing `gameId`/`score` or blank `username`. Every call inserts a new score; existing ones are never overwritten.
+missing `gameId`/`score` or blank `username` · `429` rate limit exceeded. Every call inserts a new score; existing ones are never overwritten.
+
+**`GET /status`**: `200` with `true` or `false` · `429` rate limit exceeded. Used by the frontend as a warm-up
+(Cloud Run and the database are slow on the first request after a pause), see [docs/api/status.md](docs/api/status.md).
 
 Full reference: [docs/api/scores.md](docs/api/scores.md).
 
@@ -216,13 +222,14 @@ CI runs the same command on every push and pull request.
 src/main/java/com/academy/scoremanager/
 ├── annotation/   @RateLimit
 ├── aspect/       RateLimitAspect (AOP rate limiter)
-├── config/       OpenApiConfig (Swagger metadata)
-├── controller/   ScoreController (GET/POST /scores)
+├── config/       OpenApiConfig (Swagger metadata), CorsConfig (browser frontends)
+├── controller/   ScoreController (GET/POST /scores), StatusController (GET /status)
 ├── dao/          ScoreDao (MongoDB document, "scores" collection)
 ├── dto/          Score (API model)
 ├── mapper/       ScoreMapper (MapStruct)
 ├── repository/   ScoreRepository (Spring Data MongoDB)
-└── service/      ScoreService (leaderboard logic, score storage)
+├── service/      ScoreService (leaderboard logic, score storage)
+└── warmer/       DbWarmer (database warm-up behind GET /status)
 ```
 
 More details in [docs/architecture.md](docs/architecture.md).

@@ -28,5 +28,10 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowedMethods("GET", "POST")
                 .allowedHeaders("Content-Type")
                 .maxAge(3600);
+        // GET /status wakes up the database: the frontend calls it when it loads
+        registry.addMapping("/status/**")
+                .allowedOriginPatterns(allowedOrigins)
+                .allowedMethods("GET")
+                .maxAge(3600);
     }
 }

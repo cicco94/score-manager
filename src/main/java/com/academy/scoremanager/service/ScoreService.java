@@ -18,6 +18,10 @@ public class ScoreService {
     private final ScoreRepository scoreRepository;
     private final ScoreMapper scoreMapper;
 
+    public boolean existsAny() {
+        return scoreRepository.existsAny();
+    }
+
     /**
      * Builds the leaderboard of a game for a given player.
      *

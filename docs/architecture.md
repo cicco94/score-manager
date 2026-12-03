@@ -4,9 +4,12 @@ Score Manager follows a classic layered Spring Boot architecture.
 
 ```mermaid
 flowchart LR
-    C[Client] -->|GET /scores| RL[RateLimitAspect]
-    C -->|POST /scores| CT
+    C[Client] -->|GET /scores<br/>POST /scores| RL[RateLimitAspect]
+    C -->|GET /status| RL
     RL --> CT[ScoreController]
+    RL --> ST[StatusController]
+    ST --> W[DbWarmer]
+    W --> S
     CT --> S[ScoreService]
     S --> R[ScoreRepository]
     R --> DB[(MongoDB<br/>scores)]
@@ -22,14 +25,17 @@ All code lives under `com.academy.scoremanager`.
 |---|---|---|
 | (root) | `ScoreManagerApplication` | Spring Boot entry point |
 | `controller` | `ScoreController` | Exposes `GET /scores` and `POST /scores` |
+| `controller` | `StatusController` | Exposes `GET /status`, the database warm-up called by the frontend ([Status](api/status.md)) |
+| `warmer` | `DbWarmer` | Runs the warm-up query (`ScoreService.existsAny()`) |
 | `service` | `ScoreService` | Builds the leaderboard (top 10 + requesting player) and stores new scores |
-| `repository` | `ScoreRepository` | Spring Data MongoDB derived queries |
+| `repository` | `ScoreRepository` | Spring Data MongoDB derived queries, plus `existsAny()` for the warm-up |
 | `dao` | `ScoreDao` | MongoDB document mapped to the `scores` collection |
 | `dto` | `Score` | Public JSON representation returned by the API |
 | `mapper` | `ScoreMapper` | MapStruct mapper `ScoreDao` ↔ `Score` |
 | `annotation` | `RateLimit` | Marks endpoints that must be rate limited |
 | `aspect` | `RateLimitAspect` | AOP advice that enforces `@RateLimit` |
 | `config` | `OpenApiConfig` | OpenAPI / Swagger metadata |
+| `config` | `CorsConfig` | Lets the browser frontends (`score-manager.cors.allowed-origins`) call `/scores` and `/status` |
 
 ## Request flow
 

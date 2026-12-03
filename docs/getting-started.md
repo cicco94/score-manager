@@ -109,7 +109,7 @@ curl "http://localhost:8080/scores?gameId=1&username=cicco94"
 ```
 
 !!! note
-    The endpoint is rate limited: calling it again from the same client within 10 seconds returns
+    The endpoint is rate limited: calling it again from the same client within 1 second returns
     `429 Too Many Requests`. See [Rate limiting](api/rate-limiting.md).
 
 Or explore it interactively in Swagger UI: <http://localhost:8080/swagger-ui/index.html>.
