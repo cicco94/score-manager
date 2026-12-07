@@ -119,7 +119,7 @@ JUnit 5 · Mockito · Testcontainers · Maven Wrapper · Docker · MkDocs Materi
 
 ```bash
 docker run --rm -p 8080:8080 \
-  -e SPRING_MONGODB_URI="mongodb+srv://<user>:<password>@<cluster>/<db>" \
+  -e SCORE_MANAGER_MONGODB_BASE_URI="mongodb+srv://<user>:<password>@<cluster>/<db>" \
   d8rcicco94/score-manager:latest
 ```
 
@@ -131,7 +131,7 @@ Requirements: JDK 27 and a MongoDB instance (`docker run -d -p 27017:27017 mongo
 git clone https://github.com/cicco94/score-manager.git
 cd score-manager
 
-export SPRING_MONGODB_URI="mongodb://localhost:27017/score-manager"
+export SCORE_MANAGER_MONGODB_BASE_URI="mongodb://localhost:27017/score-manager"
 ./mvnw spring-boot:run            # Windows: .\mvnw.cmd spring-boot:run
 ```
 
@@ -200,7 +200,7 @@ mkdocs serve
 
 | Property | Env variable | Default |
 |---|---|---|
-| `spring.mongodb.uri` | `SPRING_MONGODB_URI` | placeholder, **must be set** |
+| `score-manager.mongodb.base-uri` | `SCORE_MANAGER_MONGODB_BASE_URI` | placeholder, **must be set** |
 | `server.port` | `SERVER_PORT` / `PORT` (Docker) | `8080` |
 
 See [docs/configuration.md](docs/configuration.md) for all options.
@@ -251,5 +251,6 @@ gcloud run deploy score-manager \
 --image=docker.io/d8rcicco94/score-manager:latest \
 --region=europe-west1 \
 --no-cpu-throttling \
---allow-unauthenticated
+--allow-unauthenticated \
+--update-env-vars "DEBUG=true,LOGGING_LEVEL_IO_MICROMETER=DEBUG"
 ```
