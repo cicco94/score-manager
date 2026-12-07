@@ -117,8 +117,7 @@ which Spring Boot 4 needs to auto-configure the OTLP export) every 30 seconds:
 - MongoDB driver: command durations and connection pool
 
 Export is **off by default**, so local runs and tests need no credentials. On Cloud Run it is
-enabled once with an environment variable and a secret. On Windows, `.\setup-grafana-otlp.ps1`
-does all of this (it asks for the token); by hand:
+enabled once with an environment variable and a secret (run the same commands again to rotate the token):
 
 ```bash
 # 1. Base64 of "<instance id>:<token>" (Grafana Cloud > stack > OpenTelemetry > Generate token,
