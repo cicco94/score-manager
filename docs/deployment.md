@@ -6,13 +6,13 @@ A prebuilt image is published on Docker Hub as `d8rcicco94/score-manager`.
 
 ```bash
 docker run --rm -p 8080:8080 \
-  -e SPRING_MONGODB_URI="mongodb+srv://<user>:<password>@<cluster>/<db>" \
+  -e SCORE_MANAGER_MONGODB_BASE_URI="mongodb+srv://<user>:<password>@<cluster>/<db>" \
   d8rcicco94/score-manager:latest
 ```
 
 | Variable | Default | Description |
 |---|---|---|
-| `SPRING_MONGODB_URI` | — (required) | MongoDB connection string |
+| `SCORE_MANAGER_MONGODB_BASE_URI` | — (required) | MongoDB connection string |
 | `PORT` | `8080` | Port the app listens on inside the container |
 
 ## Building the image
@@ -45,13 +45,13 @@ services:
     image: d8rcicco94/score-manager:latest
     ports: ["8080:8080"]
     environment:
-      SPRING_MONGODB_URI: mongodb://mongo:27017/score-manager
+      SCORE_MANAGER_MONGODB_BASE_URI: mongodb://mongo:27017/score-manager
     depends_on: [mongo]
 ```
 
 ## Production checklist
 
-- Provide `SPRING_MONGODB_URI` through a secret manager, not baked into the image.
+- Provide `SCORE_MANAGER_MONGODB_BASE_URI` through a secret manager, not baked into the image.
 - Create the indexes listed in [Architecture](architecture.md#data-model).
 - Run a single replica, or replace the in-memory [rate limiter](api/rate-limiting.md) with a shared one.
 - Behind a reverse proxy, set `SERVER_FORWARD_HEADERS_STRATEGY=framework` so rate limiting uses the real client IP.

@@ -25,7 +25,7 @@ Provide a real one in one of these ways (see [Configuration](configuration.md)):
 === "Environment variable"
 
     ```bash
-    export SPRING_MONGODB_URI="mongodb://localhost:27017/score-manager"
+    export SCORE_MANAGER_MONGODB_BASE_URI="mongodb://localhost:27017/score-manager"
     ```
 
 === "Local profile"
@@ -64,7 +64,7 @@ Provide a real one in one of these ways (see [Configuration](configuration.md)):
 
     ```bash
     docker run --rm -p 8080:8080 \
-      -e SPRING_MONGODB_URI="mongodb+srv://<user>:<password>@<cluster>/<db>" \
+      -e SCORE_MANAGER_MONGODB_BASE_URI="mongodb+srv://<user>:<password>@<cluster>/<db>" \
       d8rcicco94/score-manager:latest
     ```
 

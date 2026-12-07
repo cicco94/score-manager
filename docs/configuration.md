@@ -7,13 +7,17 @@ Spring profiles, environment variables or command-line arguments.
 
 | Property | Environment variable | Default | Description |
 |---|---|---|---|
-| `spring.mongodb.uri` | `SPRING_MONGODB_URI` | placeholder (must be set) | MongoDB connection string |
+| `score-manager.mongodb.base-uri` | `SCORE_MANAGER_MONGODB_BASE_URI` | placeholder (must be set) | MongoDB connection string without query options (`spring.mongodb.uri` is built from it) |
 | `server.port` | `SERVER_PORT` (or `PORT` in Docker) | `8080` | HTTP port |
 | `server.forward-headers-strategy` | `SERVER_FORWARD_HEADERS_STRATEGY` | `framework` | Trust `X-Forwarded-*` headers from the reverse proxy |
 | `springdoc.api-docs.path` | `SPRINGDOC_API_DOCS_PATH` | `/v3/api-docs` | OpenAPI JSON path |
 | `springdoc.swagger-ui.path` | `SPRINGDOC_SWAGGER_UI_PATH` | `/swagger-ui.html` | Swagger UI path (redirects to `/swagger-ui/index.html`) |
 | `score-manager.api.version` | `SCORE_MANAGER_API_VERSION` | `0.0.1-SNAPSHOT` | Version shown in the OpenAPI document |
 | `score-manager.cors.allowed-origins` | `SCORE_MANAGER_CORS_ALLOWED_ORIGINS` | `http://localhost:4200,http://localhost:4201,https://nextnstream-frontend-791045478622.europe-west1.run.app,https://nextnstream.web.app,https://nextnstream.firebaseapp.com` | Browser frontends allowed to call the API (see [CORS](#cors)) |
+| `score-manager.mongodb.options.*` | e.g. `SCORE_MANAGER_MONGODB_OPTIONS_MINPOOLSIZE` | driver defaults, except `minPoolSize: 1` and `maxIdleTimeMS: 300000` | MongoDB pool, timeouts, retries, read/write concern (see [MongoDB client settings](#mongodb-client-settings)) |
+| `management.otlp.metrics.export.enabled` | `GRAFANA_OTLP_ENABLED` | `false` | Push metrics to Grafana Cloud (see [Monitoring](#monitoring-grafana-cloud)) |
+| `management.otlp.metrics.export.url` | `GRAFANA_OTLP_URL` | `https://otlp-gateway-prod-eu-west-4.grafana.net/otlp/v1/metrics` | Grafana Cloud OTLP metrics endpoint |
+| `management.otlp.metrics.export.headers.Authorization` | `GRAFANA_OTLP_AUTH` (Base64 part only) | empty | `Basic` credentials for Grafana Cloud |
 
 ## Profiles
 
@@ -37,7 +41,27 @@ java -jar target/score-manager-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 
 !!! info "Kept out of the Docker image"
     `.dockerignore` excludes `application-local.yaml`, so it never ends up inside the JAR built by
-    the Dockerfile. In containers pass `SPRING_MONGODB_URI` at runtime instead.
+    the Dockerfile. In containers pass `SCORE_MANAGER_MONGODB_BASE_URI` at runtime instead.
+
+## MongoDB client settings
+
+Spring Boot configures the MongoDB connection (`spring.mongodb.uri`) but has no properties for the
+driver's pool, timeouts or retries. They live under `score-manager.mongodb.options` in
+`application.yaml`, each with a comment, using the standard
+[connection string option](https://www.mongodb.com/docs/manual/reference/connection-string-options/)
+names. `spring.mongodb.uri` is composed in `application.yaml` from `score-manager.mongodb.base-uri`
+plus every option as a query parameter, so no Java code is involved. Keep `base-uri` free of query
+options, and do not set `SPRING_MONGODB_URI`: it would replace the whole URI, options included.
+
+All values are the driver/server defaults except two, chosen for a low-traffic service on Cloud Run:
+
+| Option | Value | Default | Why |
+|---|---|---|---|
+| `minPoolSize` | `1` | `0` | One connection is always ready, so the first request after a quiet period does not pay the TCP + TLS + authentication handshake |
+| `maxIdleTimeMS` | `300000` (5 min) | `0` (never) | A connection silently dropped by the network is never reused; thanks to `minPoolSize` the replacement is opened in the background |
+
+Any option can be overridden with an environment variable, e.g.
+`SCORE_MANAGER_MONGODB_OPTIONS_SOCKETTIMEOUTMS=15000` (option names are case-insensitive).
 
 ## Behind a reverse proxy
 
@@ -80,6 +104,45 @@ gcloud run services update score-manager --region europe-west1 \
 
 Calls from tools such as `curl` or Swagger UI on the same domain are not affected: CORS is
 enforced by browsers only.
+
+## Monitoring (Grafana Cloud)
+
+The app pushes its metrics to Grafana Cloud with Micrometer's OTLP registry
+(`micrometer-registry-otlp`, plus `spring-boot-starter-actuator` and `spring-boot-opentelemetry`,
+which Spring Boot 4 needs to auto-configure the OTLP export) every 30 seconds:
+
+- HTTP requests per endpoint and status code (`http_server_requests_*`, `429` included), with
+  histogram buckets for latency percentiles
+- JVM: heap, garbage collection, threads, CPU
+- MongoDB driver: command durations and connection pool
+
+Export is **off by default**, so local runs and tests need no credentials. On Cloud Run it is
+enabled once with an environment variable and a secret (run the same commands again to rotate the token):
+
+```bash
+# 1. Base64 of "<instance id>:<token>" (Grafana Cloud > stack > OpenTelemetry > Generate token,
+#    scope metrics:write), stored in Secret Manager
+printf '%s' "<instance id>:<token>" | base64 -w0 | \
+  gcloud secrets create grafana-otlp-auth --data-file=- --project score-manager-516407
+
+# 2. Let the Cloud Run runtime service account read it
+SA=$(gcloud run services describe score-manager --region europe-west1 \
+  --format 'value(spec.template.spec.serviceAccountName)')
+gcloud secrets add-iam-policy-binding grafana-otlp-auth --project score-manager-516407 \
+  --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
+
+# 3. Wire it into the service (kept by deploy.ps1 on later deploys)
+gcloud run services update score-manager --region europe-west1 \
+  --update-secrets GRAFANA_OTLP_AUTH=grafana-otlp-auth:latest \
+  --update-env-vars GRAFANA_OTLP_ENABLED=true
+```
+
+In Grafana the series carry `job="nextnstream/score-manager"` (`service.namespace` + `spring.application.name`).
+
+!!! warning "Cloud Run and idle instances"
+    With request-based billing Cloud Run gives the container CPU only while it serves a request,
+    so pushes due while the service is idle may be delayed or lost when the instance scales to
+    zero. For continuous graphs set *CPU always allocated* on the service (it costs more).
 
 ## Disabling Swagger in production
 
