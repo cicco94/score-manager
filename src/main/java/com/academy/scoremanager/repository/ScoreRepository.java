@@ -15,6 +15,8 @@ public interface ScoreRepository extends MongoRepository<ScoreDao, String> {
     @Query(value = "{}", exists = true)
     boolean existsAny();
 
+    boolean existsByGameIdAndUsernameAndScore(Long gameId, String username, Long score);
+
     List<ScoreDao> findTop10ByGameIdOrderByScoreDesc(Long gameId);
 
     Optional<ScoreDao> findTopByGameIdAndUsernameOrderByScoreDesc(Long gameId, String username);

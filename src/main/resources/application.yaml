@@ -37,7 +37,7 @@ score-manager:
       minPoolSize: 1
       # Close connections unused for this long (ms), so a connection silently dropped by the network
       # is never reused; with minPoolSize >= 1 the replacement opens in the background (default: 0 = never)
-      maxIdleTimeMS: 300000
+      maxIdleTimeMS: 0
       # Close connections this long (ms) after they were opened, even if in use (0 = never)
       maxLifeTimeMS: 0
       # How long (ms) a request waits for a free connection when the pool is full, before failing
