@@ -226,6 +226,7 @@ src/main/java/com/academy/scoremanager/
 ├── controller/   ScoreController (GET/POST /scores), StatusController (GET /status)
 ├── dao/          ScoreDao (MongoDB document, "scores" collection)
 ├── dto/          Score (API model)
+├── logging/      HttpLoggingFilter (one log per HTTP call, traceId), CloudLoggingFormatter (JSON logs)
 ├── mapper/       ScoreMapper (MapStruct)
 ├── repository/   ScoreRepository (Spring Data MongoDB)
 ├── service/      ScoreService (leaderboard logic, score storage)
