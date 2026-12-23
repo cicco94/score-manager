@@ -8,6 +8,14 @@ spring:
 server:
   forward-headers-strategy: framework
 
+logging:
+  pattern:
+    # traceId of the HTTP call being served (logging/HttpLoggingFilter), in every plain text log line
+    correlation: "[%X{traceId:-}] "
+  level:
+    # Every MongoDB command with its duration, on the same traceId as the call that caused it
+    "[org.mongodb.driver.protocol.command]": DEBUG
+
 springdoc:
   api-docs:
     path: /v3/api-docs

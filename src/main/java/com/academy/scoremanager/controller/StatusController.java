@@ -1,6 +1,5 @@
 package com.academy.scoremanager.controller;
 
-import com.academy.scoremanager.annotation.RateLimit;
 import com.academy.scoremanager.warmer.DbWarmer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -26,7 +25,6 @@ public class StatusController {
     private final DbWarmer dbWarmer;
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @RateLimit(seconds = 1)
     @Operation(
             summary = "Wake up the database",
             description = """

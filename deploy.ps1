@@ -76,13 +76,14 @@ Invoke-Step "Push $HubImage (Docker Hub, public copy)" { docker push $HubImage }
 # ^##^ = custom delimiter, so characters in the connection string are not parsed by gcloud.
 # Only the base connection string is passed: application.yaml appends the driver options to it.
 # SPRING_MONGODB_URI is removed because it would replace the whole URI, options included.
+# LOGGING_STRUCTURED_FORMAT_CONSOLE + SCORE_MANAGER_GCP_PROJECT = JSON logs linked to the Cloud Run request log (traceId).
 # The list is quoted: PowerShell would turn a bare a,b into "a b" and gcloud would silently remove nothing.
 # --cpu-throttling = request-based billing: idle time is not billed. The app pushes its metrics to
 # Grafana during requests (metrics/MetricsConfig), so it does not need CPU while idle.
 Invoke-Step 'Deploy on Cloud Run' {
     gcloud run deploy $Service --image $Image --region $Region --project $Project `
         --cpu-throttling `
-        --update-env-vars "^##^SCORE_MANAGER_MONGODB_BASE_URI=$MongoUri" `
+        --update-env-vars "^##^SCORE_MANAGER_MONGODB_BASE_URI=$MongoUri##LOGGING_STRUCTURED_FORMAT_CONSOLE=com.academy.scoremanager.logging.CloudLoggingFormatter##SCORE_MANAGER_GCP_PROJECT=$Project" `
         --remove-env-vars 'SPRING_PROFILES_ACTIVE,SPRING_MONGODB_URI'
 }
 Remove-Variable MongoUri
