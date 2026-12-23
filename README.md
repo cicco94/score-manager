@@ -250,7 +250,7 @@ See [docs/deployment.md](docs/deployment.md) for Docker Compose and a production
 gcloud run deploy score-manager \
 --image=docker.io/d8rcicco94/score-manager:latest \
 --region=europe-west1 \
---no-cpu-throttling \
+--cpu-throttling \
 --allow-unauthenticated \
 --update-env-vars "DEBUG=true,LOGGING_LEVEL_IO_MICROMETER=DEBUG"
 ```
