@@ -109,7 +109,7 @@ enforced by browsers only.
 
 The app pushes its metrics to Grafana Cloud with Micrometer's OTLP registry
 (`micrometer-registry-otlp`, plus `spring-boot-starter-actuator` and `spring-boot-opentelemetry`,
-which Spring Boot 4 needs to auto-configure the OTLP export) every 30 seconds:
+which Spring Boot 4 needs to auto-configure the OTLP export) during requests, at most every 30 seconds:
 
 - HTTP requests per endpoint and status code (`http_server_requests_*`, `429` included), with
   histogram buckets for latency percentiles
@@ -139,10 +139,11 @@ gcloud run services update score-manager --region europe-west1 \
 
 In Grafana the series carry `job="nextnstream/score-manager"` (`service.namespace` + `spring.application.name`).
 
-!!! warning "Cloud Run and idle instances"
-    With request-based billing Cloud Run gives the container CPU only while it serves a request,
-    so pushes due while the service is idle may be delayed or lost when the instance scales to
-    zero. For continuous graphs set *CPU always allocated* on the service (it costs more).
+!!! note "Cloud Run and idle instances"
+    With request-based billing (`--cpu-throttling`) Cloud Run gives the container CPU only while it serves
+    a request, so a background push would time out. The app pushes at the end of a request instead, at most
+    once per `step` (30 s), and once more on shutdown (`metrics/RequestDrivenOtlpMeterRegistry`). A push can
+    delay that response by at most 2 seconds. While nobody calls the service, graphs have gaps.
 
 ## Disabling Swagger in production
 
