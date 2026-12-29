@@ -12,10 +12,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The frontend calls GET /status from the browser to warm up the database: it needs CORS too. */
+/** GET /status is called by the frontend and by Grafana, whatever Origin they send: it must never answer 403. */
 @WebMvcTest(value = StatusController.class,
         properties = "score-manager.cors.allowed-origins=https://nextnstream.web.app")
 class StatusCorsTest {
@@ -32,14 +33,23 @@ class StatusCorsTest {
 
         mockMvc.perform(get("/status").header(HttpHeaders.ORIGIN, "https://nextnstream.web.app"))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://nextnstream.web.app"));
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "*"));
     }
 
     @Test
-    void shouldRejectStatusFromUnknownOrigin() throws Exception {
+    void shouldAllowStatusFromOriginNotInTheList() throws Exception {
+        when(dbWarmer.warmDb()).thenReturn(true);
+
+        mockMvc.perform(get("/status").header(HttpHeaders.ORIGIN, "https://grafana.example.com"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+    }
+
+    @Test
+    void shouldRejectPreflightForOtherMethods() throws Exception {
         mockMvc.perform(options("/status")
-                        .header(HttpHeaders.ORIGIN, "https://evil.example.com")
-                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                        .header(HttpHeaders.ORIGIN, "https://grafana.example.com")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden());
     }
 }

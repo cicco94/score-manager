@@ -90,9 +90,10 @@ development:
 Browser frontends served from another domain (for example the NextNStream Angular apps) can call
 `/scores` only if their origin is listed in `score-manager.cors.allowed-origins`
 (comma-separated). Patterns are accepted, e.g. `https://*.nextnstream.com`.
-For `/scores` only `GET` and `POST` with a `Content-Type` header are allowed, for `/status` (database warm-up,
-called by the frontend when it loads) only `GET`; other origins get `403` on the
-preflight request and no `Access-Control-Allow-Origin` header.
+Only `GET` and `POST` with a `Content-Type` header are allowed; any request with an `Origin` header not in
+the list gets `403` and no `Access-Control-Allow-Origin` header.
+
+`GET /status` (database warm-up, called by the frontend and by Grafana) accepts any origin.
 
 On Cloud Run, set the list with an environment variable. Use `^;^` as delimiter, because the
 value contains commas:

@@ -10,7 +10,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  *
  * <p>Allowed origins come from {@code score-manager.cors.allowed-origins} (comma-separated). Patterns
  * such as {@code https://*.nextnstream.com} are accepted. On Cloud Run, override the list with the
- * {@code SCORE_MANAGER_CORS_ALLOWED_ORIGINS} environment variable.</p>
+ * {@code SCORE_MANAGER_CORS_ALLOWED_ORIGINS} environment variable. The list protects {@code /scores} only:
+ * {@code GET /status} accepts any origin.</p>
  */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
@@ -28,9 +29,11 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowedMethods("GET", "POST")
                 .allowedHeaders("Content-Type")
                 .maxAge(3600);
-        // GET /status wakes up the database: the frontend calls it when it loads
+        // GET /status wakes up the database: the frontend calls it when it loads, Grafana every 10 minutes.
+        // Any origin is accepted: with a list, Spring answers 403 to a GET whose Origin header is not in it,
+        // and the endpoint is public, read-only and returns just true/false
         registry.addMapping("/status/**")
-                .allowedOriginPatterns(allowedOrigins)
+                .allowedOrigins("*")
                 .allowedMethods("GET")
                 .maxAge(3600);
     }

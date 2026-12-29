@@ -37,7 +37,7 @@ All code lives under `com.academy.scoremanager`.
 | `logging` | `HttpLoggingFilter` | Logs caller, request and response of every HTTP call and sets its `traceId` ([HTTP logs](configuration.md#http-logs-and-traceid)) |
 | `logging` | `CloudLoggingFormatter` | JSON log lines linked to the Cloud Run request log |
 | `config` | `OpenApiConfig` | OpenAPI / Swagger metadata |
-| `config` | `CorsConfig` | Lets the browser frontends (`score-manager.cors.allowed-origins`) call `/scores` and `/status` |
+| `config` | `CorsConfig` | Lets the browser frontends (`score-manager.cors.allowed-origins`) call `/scores`, and any origin call `GET /status` |
 
 ## Request flow
 
