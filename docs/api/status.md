@@ -47,8 +47,9 @@ true
 
 ## CORS
 
-Browsers can call `/status` (`GET` only) from the origins listed in `score-manager.cors.allowed-origins`,
-the same list used for `/scores`. See [Configuration](../configuration.md#cors).
+`GET /status` can be called from any origin: it is public, read-only and returns just `true`/`false`. The list in
+`score-manager.cors.allowed-origins` applies to `/scores` only (see [Configuration](../configuration.md#cors)), so
+a monitoring check that sends its own `Origin` header, e.g. from Grafana, does not get a `403`.
 
 ## Implementation
 
